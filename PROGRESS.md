@@ -70,3 +70,6 @@ Direct REST created draft [PR #2](https://github.com/karthikeyanpillai/incidenta
 
 ## Private source release — 2026-12-15
 Reviewed 92 tracked paths. Ruff passed. Pytest reported 54 passed, 6 skipped, 1 warning, 87.11% coverage. Bandit reported 10 low, zero medium or high. Docker and live UI cases require their respective environments. Remote CI pending.
+
+## December 15 · Measured checkout experiment and dashboard review
+Captured two successful read-only Codex CLI sessions with gpt-6.3-astra at medium and low effort. The new checkout test requires the Docker runner. The managed shell denied Docker access. Hosted CI is the execution gate. Local pytest returned 55 passed, 7 skipped and one warning at 87.11% app coverage. Ruff passed. Bandit found 10 low and zero medium or high issues. Browser smoke checks selected Reproduce and Unified diff on the saved pagination record. Five screenshots and a nine-page evidence pack accompany the original narrated demo. Both sandbox drafts remain private.

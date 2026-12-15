@@ -22,13 +22,13 @@ bandit | 0 | Exit status only | 0.578
 --- a/service.py
 +++ b/service.py
 @@ -16,7 +16,7 @@
- 
+
  @app.get("/discount")
  def discount(price: float, percent: float):
 -    return price * percent / 100
 +    return price - (price * percent / 100)
- 
- 
+
+
  @app.get("/average")
 --- /dev/null
 +++ b/test_incident.py

@@ -1,9 +1,40 @@
-# IncidentAI
-**From application failure to verified pull request**
+# IncidentAI — Autonomous Incident-to-Resolution & Pull Request Agent
 
-A stack trace rarely tells an on-call engineer whether a suggested fix works. IncidentAI turns a reported Python failure into a test, proves the test fails, and evaluates a small replacement in fresh containers. The operator sees the full diff and evidence before deciding whether to create a draft GitHub PR.
+[![Validate IncidentAI](https://github.com/karthikeyanpillai/IncidentAI/actions/workflows/ci.yml/badge.svg)](https://github.com/karthikeyanpillai/IncidentAI/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-306998)
+![Docker verification](https://img.shields.io/badge/Docker-isolated%20verification-087D72)
 
-[Real Codex evidence](docs/evidence/codex-discount.json) · [Validation log](PROGRESS.md) · [Demo script](docs/demo.md) · [Security boundaries](docs/security.md)
+**Detect. Diagnose. Repair. Verify.**
+
+A pagination endpoint returned HTTP 200 and silently dropped the last item. Five tests passed. IncidentAI used Codex to write the missing regression, reproduced the failure in Docker and verified a one-line fix before an operator approved a draft pull request.
+
+[Watch or download the three-minute demo](https://github.com/karthikeyanpillai/IncidentAI/raw/refs/heads/main/docs/media/IncidentAI.mp4) · [Captions](docs/media/Captions.srt) · [Codex evidence pack](docs/evidence/Codex-Evidence.pdf) · [Quick start](#quick-start-on-windows) · [Security](docs/security.md)
+
+![Repair overview showing the recorded pagination case and remote replay](docs/screenshots/overview.png)
+
+The narrated demo replays saved runs in the earlier interface. Screenshots show the updated dashboard. The mixed demonstration dataset includes mock and real Codex runs. Its success rate is not a production benchmark.
+
+## Review a repair without sandbox access
+
+| Case | Evidence | Result |
+|---|---|---|
+| [Discount calculation](docs/evidence/draft-1.md) | A 20% discount on 100 returned 20 instead of 80 | Six tests passed on replay |
+| [Last item missing](docs/evidence/draft-2.md) | The final valid index returned an empty list | Six tests passed on replay |
+| [Cart rounding](demo/checkout/README.md) | Four 99-cent items expose a one-cent error across three modules | [Diagnosis](docs/evidence/checkout/diagnosis.json) · [Independent review](docs/evidence/checkout/review.json) · [Docker test](tests/e2e/test_checkout.py) |
+
+The first two records include redacted changes, commit identifiers and check durations. The checkout case is a separate reproducible experiment with two recorded Codex CLI calls.
+
+### Follow the evidence
+
+Filter the timeline by stage, inspect test durations, then compare the original and proposed code or switch to the full unified diff.
+
+| Reproduction events | Check durations |
+|---|---|
+| ![Reproduction filter](docs/screenshots/pipeline.png) | ![Verification durations](docs/screenshots/checks.png) |
+| **Side by side** | **Full diff** |
+| ![Original and proposed code](docs/screenshots/compare.png) | ![Patch and regression](docs/screenshots/diff.png) |
+
+[Original Codex record](docs/evidence/codex-discount.json) · [Validation log](PROGRESS.md) · [Demo script](docs/demo.md)
 
 ## Quick start on Windows
 
@@ -55,6 +86,8 @@ Review **Diagnosis**, **Changes** and **Checks**. A red regression must precede 
 
 ## Architecture
 
+### Components and trust boundaries
+
 ```mermaid
 flowchart LR
   UI[Streamlit and Plotly] --> API[FastAPI and Pydantic]
@@ -67,6 +100,8 @@ flowchart LR
   S --> R[Networkless Docker runners]
   W -->|verified and approved| G[GitHub draft PR]
 ```
+
+### From report to approval
 
 ```mermaid
 sequenceDiagram

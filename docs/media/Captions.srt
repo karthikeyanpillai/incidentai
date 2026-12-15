@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:15,000
+The last item disappeared from a page of results. The server still returned success. How do you prove that a proposed fix actually works? This is Incident A I, replaying a real sandbox repair.
+
+2
+00:00:15,000 --> 00:00:30,000
+An engineer can start with an issue, a stack trace, or a sample like this one. The form defaults to a safe dry run. We'll follow the completed Codex incident instead of submitting a duplicate.
+
+3
+00:00:30,000 --> 00:00:45,000
+The timeline records each decision. A database worker picks up the incident, locates relevant Python files and tests, and asks Codex for a diagnosis. Each transition preserves evidence for the reviewer.
+
+4
+00:00:45,000 --> 00:01:00,000
+Look at the slice in the page function. Python excludes the stop index. A stop of minus one drops the last element. That's a hypothesis. The next step is to test it.
+
+5
+00:01:00,000 --> 00:01:15,000
+Codex generated a focused regression. Start at index two in a list of three items. The response should contain the number three. Checking the status code alone would miss the error.
+
+6
+00:01:15,000 --> 00:01:30,000
+Here is the failure before the fix. The endpoint returned an empty list. Five existing tests had passed. A missing dependency or a syntax error would not count as reproducing this bug.
+
+7
+00:01:30,000 --> 00:01:45,000
+Now compare the two versions. Codex removed the stop index. The slice starts at the requested position and keeps everything through the end. The rest of the function stays the same.
+
+8
+00:01:45,000 --> 00:02:00,000
+The diff includes a new test so a future change can catch the same mistake. Incident A I checks the paths and size of the patch and protects the existing tests from edits.
+
+9
+00:02:00,000 --> 00:02:15,000
+The regression now passes. Six tests pass together. Ruff checks code quality, and Bandit scans for security issues. These checks run inside isolated Docker containers. A failed gate blocks publication.
+
+10
+00:02:15,000 --> 00:02:30,000
+After human approval, the application created a branch and draft pull request through GitHub's REST interface. It read back the remote files and ran the checks again. This panel shows that replay.
+
+11
+00:02:30,000 --> 00:02:45,000
+The incident report brings the timeline, test results and proposed changes together. A reviewer can download the record and inspect the evidence behind the decision, even after the worker has stopped.
+
+12
+00:02:45,000 --> 00:03:00,000
+Two draft pull requests are ready for review. The numbers here describe this demonstration dataset. The important result is a reproducible failure, a small verified repair, and a human who still decides whether to merge.

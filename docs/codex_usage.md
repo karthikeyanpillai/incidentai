@@ -21,7 +21,7 @@ The [non-interactive guide](https://developers.openai.com/codex/noninteractive/)
 | Review | AST and diff restrictions, baseline comparison, Ruff, Bandit and reviewer controls. |
 | Automate | A live approval queues the draft PR. Publication was tested against mocked GitHub responses. |
 
-These are demonstration categories. No specific contest rulebook was supplied or verified.
+These are demonstration categories. See the [challenge overview](https://www.geeksforgeeks.org/build-with-codex-access-code) and [additional measured sessions](../demo/checkout/README.md). Historical settings are unknown for the original calls.
 
 ## Observations
 
