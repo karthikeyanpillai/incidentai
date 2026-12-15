@@ -1,0 +1,39 @@
+name: incidentai
+x-app: &app
+  image: incidentai:local
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: sqlite:////data/incidentai.db
+  volumes:
+    - records:/data
+services:
+  api:
+    <<: *app
+    command: ["sh","-ec","alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import httpx; httpx.get('http://127.0.0.1:8000/ready').raise_for_status()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *app
+    depends_on:
+      api: {condition: service_healthy}
+    user: "0:0"
+    command: ["python","-m","app.orchestration.worker"]
+    volumes:
+      - records:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+  dashboard:
+    image: incidentai:local
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      APP_API_KEY: ${APP_API_KEY:?Run setup first}
+      API_URL: http://api:8000
+    command: ["streamlit","run","dashboard/app.py","--server.address=0.0.0.0","--server.headless=true"]
+    ports: ["127.0.0.1:8501:8501"]
+volumes:
+  records: {}

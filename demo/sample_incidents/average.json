@@ -1,0 +1,5 @@
+{
+  "title": "Empty collection handling",
+  "description": "GET /average should return 0 for empty data",
+  "stack_trace": "service.py in average: ZeroDivisionError"
+}

@@ -1,0 +1,22 @@
+name: Validate IncidentAI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: docker build -f Dockerfile.runner -t incidentai-runner:1 .
+      - run: RUN_DOCKER=1 python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=85
+      - run: bandit -r app dashboard scripts -ll
+      - run: pip-audit --local
+      - run: docker build -t incidentai:local .

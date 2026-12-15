@@ -1,0 +1,5 @@
+{
+  "title": "Incorrect discount calculation",
+  "description": "GET /discount?price=100&percent=20 should return 80 after 20 percent discount",
+  "stack_trace": "service.py in discount: Returns discount amount instead of remainder"
+}

@@ -1,0 +1,15 @@
+*
+!app/
+!app/**
+!dashboard/
+!dashboard/**
+!requirements.txt
+!scripts/runner.py
+!demo/
+!demo/**
+!alembic.ini
+!migrations/
+!migrations/**
+**/__pycache__
+**/*.pyc
+**/.env*

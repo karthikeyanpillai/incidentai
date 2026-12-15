@@ -1,0 +1,6 @@
+FROM python:3.12-slim
+RUN pip install --no-cache-dir fastapi httpx pytest ruff bandit
+COPY scripts/runner.py /runner.py
+USER 65534:65534
+ENTRYPOINT ["python","-I","-B","/runner.py"]
+ENV WORKSPACE=/tmp

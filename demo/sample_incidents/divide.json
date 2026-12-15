@@ -1,0 +1,5 @@
+{
+  "title": "Division by zero",
+  "description": "GET /divide?denominator=0 should return HTTP 400 for zero denominator",
+  "stack_trace": "service.py in divide: ZeroDivisionError"
+}

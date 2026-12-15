@@ -1,0 +1,37 @@
+{
+  "Division by zero": {
+    "fn": "divide",
+    "old": "return 100 / denominator",
+    "new": "if denominator == 0:\n        raise fastapi.HTTPException(400, 'Zero denominator')\n    return 100 / denominator",
+    "why": "ZeroDivisionError",
+    "code": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    response = TestClient(app, raise_server_exceptions=False).get(\"/divide?denominator=0\")\n    assert response.status_code == 400\n"
+  },
+  "Missing dictionary key": {
+    "fn": "profile",
+    "old": "return fields[\"nickname\"]",
+    "new": "return fields.get(\"nickname\", \"Guest\")",
+    "why": "KeyError",
+    "code": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    response = TestClient(app, raise_server_exceptions=False).get(\"/profile\")\n    assert response.status_code == 200 and response.json() == \"Guest\"\n"
+  },
+  "Incorrect discount calculation": {
+    "fn": "discount",
+    "old": "return price * percent / 100",
+    "new": "return price * (100 - percent) / 100",
+    "why": "Returns discount amount instead of remainder",
+    "code": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    response = TestClient(app, raise_server_exceptions=False).get(\"/discount?price=100&percent=20\")\n    assert response.status_code == 200 and response.json() == 80\n"
+  },
+  "Empty collection handling": {
+    "fn": "average",
+    "old": "return sum(values) / len(values)",
+    "new": "return sum(values) / len(values) if values else 0",
+    "why": "ZeroDivisionError",
+    "code": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    response = TestClient(app, raise_server_exceptions=False).get(\"/average\")\n    assert response.status_code == 200 and response.json() == 0\n"
+  },
+  "Pagination boundary": {
+    "fn": "page",
+    "old": "return items[start:-1]",
+    "new": "return items[start:]",
+    "why": "Final entry excluded",
+    "code": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    response = TestClient(app, raise_server_exceptions=False).get(\"/page?start=2\")\n    assert response.status_code == 200 and response.json() == [3]\n"
+  }
+}

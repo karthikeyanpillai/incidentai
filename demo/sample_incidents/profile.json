@@ -1,0 +1,5 @@
+{
+  "title": "Missing dictionary key",
+  "description": "GET /profile should default missing nickname to Guest",
+  "stack_trace": "service.py in profile: KeyError"
+}

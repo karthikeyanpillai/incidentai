@@ -1,0 +1,251 @@
+{
+  "id": "a3544aa0648a4a07baa2d01b3076d6b4",
+  "state": "AWAITING_APPROVAL",
+  "created": 1797264378.9426968,
+  "data": {
+    "input": {
+      "repository": "demo",
+      "title": "Incorrect discount calculation",
+      "description": "GET /discount?price=100&percent=20 should return 80 after 20 percent discount",
+      "stack_trace": "service.py in discount: Returns discount amount instead of remainder",
+      "logs": "",
+      "severity": "auto",
+      "provider": "codex",
+      "dry_run": true,
+      "issue": null
+    },
+    "attempt": 1,
+    "updated": 1797264412.144406,
+    "tests": [
+      {
+        "stage": "baseline",
+        "code": 0,
+        "output": ".....                                                                    [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 0.28s\n",
+        "duration_s": 1.312
+      },
+      {
+        "stage": "regression",
+        "code": 1,
+        "output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________________________ test_incident _________________________________\n\n    def test_incident():\n        client = TestClient(app, raise_server_exceptions=False)\n        response = client.get(\"/discount?price=100&percent=20\")\n>       assert response.status_code == 200 and response.json() == 80\nE       assert (200 == 200 and 20.0 == 80)\nE        +  where 200 = <Response [200 OK]>.status_code\nE        +  and   20.0 = json()\nE        +    where json = <Response [200 OK]>.json\n\ntest_incident.py:9: AssertionError\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_incident.py::test_incident - assert (200 == 200 and 20.0 == 80)\n1 failed, 1 warning in 0.26s\n",
+        "duration_s": 1.266
+      },
+      {
+        "stage": "regression",
+        "code": 0,
+        "output": ".                                                                        [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.30s\n",
+        "duration_s": 1.438,
+        "attempt": 1
+      },
+      {
+        "stage": "suite",
+        "code": 0,
+        "output": "......                                                                   [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n6 passed, 1 warning in 0.36s\n",
+        "duration_s": 1.547,
+        "attempt": 1
+      },
+      {
+        "stage": "ruff",
+        "code": 0,
+        "output": "All checks passed!\n",
+        "duration_s": 0.609,
+        "attempt": 1
+      },
+      {
+        "stage": "bandit",
+        "code": 0,
+        "output": "",
+        "duration_s": 0.64,
+        "attempt": 1
+      }
+    ],
+    "verified": true,
+    "approved": false,
+    "severity": "medium",
+    "summary": "",
+    "analysis": {
+      "facts": [
+        "service.py defines discount with `return price * percent / 100`.",
+        "For price=100 and percent=20, the expression returns 20 instead of the expected 80.",
+        "tests/test_service.py tests only a 50% discount, where the discount amount and remaining price are identical."
+      ],
+      "hypothesis": "The discount function returns the discount amount instead of subtracting it from the original price.",
+      "assumptions": [
+        "The endpoint should return the final price after applying the percentage discount.",
+        "The supplied source accurately represents the affected implementation."
+      ],
+      "heuristic_confidence": 0.99,
+      "file": "service.py",
+      "function": "discount",
+      "plan": "Change the return expression to `price - (price * percent / 100)`. Add a regression test asserting that price=100 and percent=20 returns 80, then run the test suite."
+    },
+    "ref": {},
+    "paths": [
+      "service.py",
+      "tests/test_service.py"
+    ],
+    "test": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    client = TestClient(app, raise_server_exceptions=False)\n    response = client.get(\"/discount?price=100&percent=20\")\n    assert response.status_code == 200 and response.json() == 80\n",
+    "diff": "--- a/service.py\n+++ b/service.py\n@@ -16,7 +16,7 @@\n \n @app.get(\"/discount\")\n def discount(price: float, percent: float):\n-    return price * percent / 100\n+    return price - (price * percent / 100)\n \n \n @app.get(\"/average\")\n--- /dev/null\n+++ b/test_incident.py\n@@ -0,0 +1,9 @@\n+from fastapi.testclient import TestClient\n+\n+from service import app\n+\n+\n+def test_incident():\n+    client = TestClient(app, raise_server_exceptions=False)\n+    response = client.get(\"/discount?price=100&percent=20\")\n+    assert response.status_code == 200 and response.json() == 80\n",
+    "changes": {
+      "service.py": "import fastapi\n\napp = fastapi.FastAPI()\n\n\n@app.get(\"/divide\")\ndef divide(denominator: int):\n    return 100 / denominator\n\n\n@app.get(\"/profile\")\ndef profile(nickname: str | None = None):\n    fields = {\"nickname\": nickname} if nickname else {}\n    return fields[\"nickname\"]\n\n\n@app.get(\"/discount\")\ndef discount(price: float, percent: float):\n    return price - (price * percent / 100)\n\n\n@app.get(\"/average\")\ndef average(value: int | None = None):\n    values = [] if value is None else [value]\n    return sum(values) / len(values)\n\n\n@app.get(\"/page\")\ndef page(start: int):\n    items = [1, 2, 3]\n    return items[start:-1]\n",
+      "test_incident.py": "from fastapi.testclient import TestClient\n\nfrom service import app\n\n\ndef test_incident():\n    client = TestClient(app, raise_server_exceptions=False)\n    response = client.get(\"/discount?price=100&percent=20\")\n    assert response.status_code == 200 and response.json() == 80\n"
+    },
+    "explanation": "Subtracts the discount from the original price, yielding 80 for a 20% discount on 100. Tests were not run.",
+    "before": "    return price * percent / 100",
+    "after": "    return price - (price * percent / 100)"
+  },
+  "timeline": [
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": null,
+      "state": "RECEIVED",
+      "timestamp": "2026-12-14T16:06:18.942696+00:00",
+      "agent": "Intake",
+      "duration_s": 0.0,
+      "message": "Queued",
+      "evidence": {
+        "provider": "codex"
+      },
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "RECEIVED",
+      "state": "VALIDATED",
+      "timestamp": "2026-12-14T16:06:18.969700+00:00",
+      "agent": "Intake",
+      "duration_s": 0.027,
+      "message": "Input normalized",
+      "evidence": {},
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "VALIDATED",
+      "state": "TRIAGED",
+      "timestamp": "2026-12-14T16:06:18.979141+00:00",
+      "agent": "Intake",
+      "duration_s": 0.009,
+      "message": "Classified",
+      "evidence": {},
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "TRIAGED",
+      "state": "ANALYZING",
+      "timestamp": "2026-12-14T16:06:18.990375+00:00",
+      "agent": "Repository",
+      "duration_s": 0.011,
+      "message": "Collecting source and tests",
+      "evidence": {},
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "ANALYZING",
+      "state": "ROOT_CAUSE_IDENTIFIED",
+      "timestamp": "2026-12-14T16:06:29.628109+00:00",
+      "agent": "Analysis",
+      "duration_s": 10.638,
+      "message": "Hypothesis recorded",
+      "evidence": {
+        "provider": "codex",
+        "latency_s": 10.625,
+        "usage": {
+          "input_tokens": 12853,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 180,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "ROOT_CAUSE_IDENTIFIED",
+      "state": "TEST_GENERATED",
+      "timestamp": "2026-12-14T16:06:38.142752+00:00",
+      "agent": "Test",
+      "duration_s": 8.515,
+      "message": "Regression isolated",
+      "evidence": {
+        "provider": "codex",
+        "latency_s": 8.5,
+        "usage": {
+          "input_tokens": 13025,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 87,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "TEST_GENERATED",
+      "state": "BUG_REPRODUCED",
+      "timestamp": "2026-12-14T16:06:40.722771+00:00",
+      "agent": "Verifier",
+      "duration_s": 2.58,
+      "message": "Baseline passed and regression assertion failed",
+      "evidence": {},
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "BUG_REPRODUCED",
+      "state": "PATCH_GENERATED",
+      "timestamp": "2026-12-14T16:06:47.862557+00:00",
+      "agent": "Repair",
+      "duration_s": 7.14,
+      "message": "Minimal replacement",
+      "evidence": {
+        "provider": "codex",
+        "latency_s": 7.125,
+        "usage": {
+          "input_tokens": 13071,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 68,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "PATCH_GENERATED",
+      "state": "VERIFYING",
+      "timestamp": "2026-12-14T16:06:47.871686+00:00",
+      "agent": "Verifier",
+      "duration_s": 0.009,
+      "message": "Running regression, suite, Ruff and Bandit",
+      "evidence": {},
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "VERIFYING",
+      "state": "VERIFIED",
+      "timestamp": "2026-12-14T16:06:52.135389+00:00",
+      "agent": "Verifier",
+      "duration_s": 4.264,
+      "message": "Mandatory checks passed",
+      "evidence": {},
+      "error": null
+    },
+    {
+      "incident_id": "a3544aa0648a4a07baa2d01b3076d6b4",
+      "previous": "VERIFIED",
+      "state": "AWAITING_APPROVAL",
+      "timestamp": "2026-12-14T16:06:52.144406+00:00",
+      "agent": "Reporter",
+      "duration_s": 0.009,
+      "message": "Review required",
+      "evidence": {},
+      "error": null
+    }
+  ]
+}

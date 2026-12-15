@@ -1,0 +1,5 @@
+{
+  "title": "Pagination boundary",
+  "description": "GET /page?start=2 should include the last entry at index 2",
+  "stack_trace": "service.py in page: Final entry excluded"
+}
