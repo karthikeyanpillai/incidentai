@@ -1,0 +1,15 @@
+{
+  "model_requested": "gpt-6.3-astra",
+  "reasoning_effort": "low",
+  "prompt": "POST /quote with unit_cents 99 and quantity 4 returns due 336 instead of 337. Contract: apply 15% once per cart, round half up to whole cents. Independently propose the smallest one-line fix and check the expected values and a rounding boundary. Do not claim execution. Answer in under 180 words. No tools.\npricing.py\nfrom promotions import discount\n\n\ndef quote(unit: int, quantity: int) -> dict:\n    subtotal = unit * quantity\n    savings = discount(unit) * quantity\n    return {\"savings\": savings, \"due\": subtotal - savings}\n\npromotions.py\nfrom decimal import ROUND_HALF_UP, Decimal\n\n\ndef discount(cents: int) -> int:\n    return int((Decimal(cents) * Decimal(\"0.15\")).quantize(Decimal(\"1\"), rounding=ROUND_HALF_UP))\n\nservice.py\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel, Field\n\nfrom pricing import quote\n\napp = FastAPI()\n\n\nclass Cart(BaseModel):\n    unit_cents: int = Field(gt=0, le=100000)\n    quantity: int = Field(ge=1, le=100)\n\n\n@app.post(\"/quote\")\ndef checkout(cart: Cart):\n    return quote(cart.unit_cents, cart.quantity)\n\ntest_pricing.py\nfrom pricing import quote\n\n\ndef test_exact():\n    assert quote(100, 2) == {\"savings\": 30, \"due\": 170}\n",
+  "started_utc": "2026-12-15T09:44:46.514155+00:00",
+  "response": "**One-line fix in `pricing.py`**\n\n```diff\n-    savings = discount(unit) * quantity\n+    savings = discount(subtotal)\n```\n\nThe current implementation rounds each unit\u2019s discount separately. Applying `discount()` to the subtotal ensures rounding occurs once per cart.\n\n**Expected values (checked manually)**\n\n| Unit (\u00a2) | Quantity | Subtotal (\u00a2) | Raw discount (\u00a2) | Savings (\u00a2) | Due (\u00a2) |\n|---:|---:|---:|---:|---:|---:|\n| 99 | 4 | 396 | 59.40 | 59 | 337 |\n| 100 | 2 | 200 | 30.00 | 30 | 170 |\n| 5 | 2 | 10 | 1.50 | 2 | 8 |\n\nThe last case verifies the exact half-cent boundary, where `ROUND_HALF_UP` rounds 1.50 to 2 cents.\n\n**Suggested regression tests**\n\n```python\nassert quote(99, 4) == {\"savings\": 59, \"due\": 337}\nassert quote(5, 2) == {\"savings\": 2, \"due\": 8}\n```\n\nNo changes to `promotions.py` or `service.py` are needed.",
+  "usage": {
+    "input_tokens": 12581,
+    "cached_input_tokens": 8832,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 277,
+    "reasoning_output_tokens": 0
+  },
+  "seconds": 11.75
+}

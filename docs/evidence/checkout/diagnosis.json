@@ -1,0 +1,15 @@
+{
+  "model_requested": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "prompt": "POST /quote with unit_cents 99 and quantity 4 returns due 336 instead of 337. Contract: apply 15% once per cart, round half up to whole cents. Trace dependencies and diagnose from code. Explain why tests missed this. Give a minimal FastAPI TestClient pytest test_incident. Do not change code. Answer in under 180 words. No tools.\npricing.py\nfrom promotions import discount\n\n\ndef quote(unit: int, quantity: int) -> dict:\n    subtotal = unit * quantity\n    savings = discount(unit) * quantity\n    return {\"savings\": savings, \"due\": subtotal - savings}\n\npromotions.py\nfrom decimal import ROUND_HALF_UP, Decimal\n\n\ndef discount(cents: int) -> int:\n    return int((Decimal(cents) * Decimal(\"0.15\")).quantize(Decimal(\"1\"), rounding=ROUND_HALF_UP))\n\nservice.py\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel, Field\n\nfrom pricing import quote\n\napp = FastAPI()\n\n\nclass Cart(BaseModel):\n    unit_cents: int = Field(gt=0, le=100000)\n    quantity: int = Field(ge=1, le=100)\n\n\n@app.post(\"/quote\")\ndef checkout(cart: Cart):\n    return quote(cart.unit_cents, cart.quantity)\n\ntest_pricing.py\nfrom pricing import quote\n\n\ndef test_exact():\n    assert quote(100, 2) == {\"savings\": 30, \"due\": 170}\n",
+  "started_utc": "2026-12-15T09:44:34.022243+00:00",
+  "response": "### Root cause\n\nDependency chain: `service.checkout` \u2192 `pricing.quote` \u2192 `promotions.discount`.\n\n`checkout` validates and forwards the inputs correctly. `discount` correctly implements 15% with `ROUND_HALF_UP`.\n\nThe bug is in `pricing.py`:\n```python\nsavings = discount(unit) * quantity\n```\n\nRounding occurs per unit, violating the cart-level contract.\n\n| Calculation | Actual | Expected |\n|---|---:|---:|\n| Subtotal | 396 | 396 |\n| Savings | round(14.85) \u00d7 4 = 60 | round(59.40) = 59 |\n| Due | 336 | 337 |\n\n### Why tests missed it\n\n`test_exact` uses 100 cents, whose 15% discount is exactly 15 cents. Both rounding strategies produce identical results. It never exercises fractional-cent rounding or the HTTP endpoint.\n\n### Minimal regression test\n\n```python\nfrom fastapi.testclient import TestClient\nfrom service import app\n\n\ndef test_incident():\n    response = TestClient(app).post(\n        \"/quote\",\n        json={\"unit_cents\": 99, \"quantity\": 4},\n    )\n    assert response.status_code == 200\n    assert response.json() == {\"savings\": 59, \"due\": 337}\n```\n\nThis test would fail against the supplied implementation.\n\nNo code changed or tools used.",
+  "usage": {
+    "input_tokens": 12588,
+    "cached_input_tokens": 8832,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 294,
+    "reasoning_output_tokens": 0
+  },
+  "seconds": 12.5
+}

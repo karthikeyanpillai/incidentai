@@ -1,0 +1,15 @@
+from fastapi.testclient import TestClient
+
+from service import app
+
+
+def test_incident():
+    response = TestClient(app).post("/quote", json={"unit_cents": 99, "quantity": 4})
+    assert response.status_code == 200
+    assert response.json() == {"savings": 59, "due": 337}
+
+
+def test_half_cent():
+    response = TestClient(app).post("/quote", json={"unit_cents": 5, "quantity": 2})
+    assert response.status_code == 200
+    assert response.json() == {"savings": 2, "due": 8}
