@@ -78,7 +78,7 @@ def submit():
 
 with st.sidebar:
     st.header("IncidentAI", anchor=False)
-    st.caption("ENGINEERING  /  OPERATIONS")
+    st.caption("Detect. Diagnose. Repair. Verify.")
     if st.button("New incident", type="primary", icon=":material/add:", width="stretch"):
         submit()
     st.divider()
@@ -110,6 +110,9 @@ def action(path, verb, label, primary=False):
 def console():
     m = api("metrics")
     st.subheader("Repair overview", anchor=False)
+    st.caption(
+        "IncidentAI   /   All incidents · Outcomes reflect saved runs, including simulations."
+    )
     with st.container(horizontal=True):
         for key, label in [
             ("total", "Incidents"),
@@ -126,7 +129,9 @@ def console():
                 if v is None
                 else f"{v:.0%}"
                 if key == "success_rate"
-                else f"{v:.1f} s"
+                else f"{v / 60:.1f}m"
+                if v >= 60
+                else f"{v:.1f}s"
                 if key == "average_seconds"
                 else str(v)
             )
@@ -145,9 +150,13 @@ def console():
                 x=list(states.values()),
                 y=[k.replace("_", " ").title() for k in states],
                 orientation="h",
-                marker_color="#0A8078",
+                marker_color=[
+                    "#087D72" if k == "COMPLETED" else "#AD4B25" if "FAIL" in k else "#4865B0"
+                    for k in states
+                ],
                 text=list(states.values()),
-                textposition="auto",
+                textposition="inside",
+                hovertemplate="%{y} · %{x} incidents<extra></extra>",
             )
         )
         fig.update_layout(
@@ -205,7 +214,31 @@ def console():
             ["Timeline", "Diagnosis", "Changes", "Checks", "Report"]
         )
         with timeline:
-            for event in reversed(row["timeline"]):
+            events = row["timeline"]
+            st.markdown("#### Repair pipeline")
+            stages = {
+                "Intake": {"RECEIVED", "VALIDATED", "TRIAGED"},
+                "Diagnosis": {"ANALYZING", "ROOT_CAUSE_IDENTIFIED"},
+                "Reproduce": {"TEST_GENERATED", "BUG_REPRODUCED", "REPRODUCTION_FAILED"},
+                "Patch": {"PATCH_GENERATED", "RETRYING"},
+                "Verify": {"VERIFYING", "VERIFIED", "VERIFICATION_FAILED", "SECURITY_CHECK_FAILED"},
+                "Review": {"AWAITING_APPROVAL", "PR_CREATED", "COMPLETED"},
+            }
+            seen = {e["state"] for e in events}
+            options = ["All"] + [k for k, v in stages.items() if seen & v]
+            stage = (
+                st.segmented_control(
+                    "Filter recorded events",
+                    options,
+                    default="All",
+                    key="stage_" + selected,
+                    label_visibility="collapsed",
+                )
+                or "All"
+            )
+            filtered = [e for e in events if stage == "All" or e["state"] in stages[stage]]
+            st.caption(f"{len(filtered)} of {len(events)} events · Latest first · UTC")
+            for event in reversed(filtered):
                 stamp = datetime.fromisoformat(event["timestamp"]).astimezone(UTC)
                 with st.expander(
                     f"{stamp:%H:%M:%S} UTC  ·  {event['state'].replace('_', ' ').title()}  ·  {event['duration_s']} s"
@@ -228,16 +261,63 @@ def console():
         with patch:
             if "diff" in d:
                 st.text(d["explanation"])
-                for col, key in zip(st.columns(2), ["before", "after"]):
-                    col.caption(key.upper())
-                    col.code(d[key], language="python")
-                st.code(d["diff"], language="diff")
+                lines = d["diff"].splitlines()
+                added = sum(line.startswith("+") and not line.startswith("+++ ") for line in lines)
+                removed = sum(
+                    line.startswith("-") and not line.startswith("--- ") for line in lines
+                )
+                with st.container(horizontal=True):
+                    st.badge(f"+{added} additions", color="green")
+                    st.badge(f"−{removed} deletions", color="red")
+                mode = st.segmented_control(
+                    "Code view",
+                    ["Side by side", "Unified diff"],
+                    default="Side by side",
+                    key="diff_" + selected,
+                )
+                if mode == "Unified diff":
+                    st.code(d["diff"], language="diff", line_numbers=True)
+                else:
+                    for col, key in zip(st.columns(2), ["before", "after"]):
+                        col.markdown("**Original**" if key == "before" else "**Proposed**")
+                        col.code(d[key], language="python", wrap_lines=True)
+                    with st.expander("Full patch including regression test"):
+                        st.code(d["diff"], language="diff", line_numbers=True)
             else:
                 st.info("No proposed changes")
         with tests:
             if "test" in d:
                 st.code(d["test"], language="python")
-            checks(d.get("tests", []))
+            results = d.get("tests", [])
+            if results:
+                labels = [
+                    f"{i + 1:02}  {t['stage'].replace('_', ' ').title()}"
+                    for i, t in enumerate(results)
+                ]
+                chart = go.Figure(
+                    go.Bar(
+                        x=[t.get("duration_s", 0) for t in results],
+                        y=labels,
+                        orientation="h",
+                        marker_color=[
+                            "#087D72"
+                            if t["code"] == 0
+                            else "#BD7211"
+                            if i == 1 and t["code"] == 1
+                            else "#B42336"
+                            for i, t in enumerate(results)
+                        ],
+                        hovertemplate="%{y} · %{x:.3f} s<extra></extra>",
+                    )
+                )
+                chart.update_layout(
+                    height=80 + len(labels) * 32,
+                    margin={"l": 0, "r": 8, "t": 5, "b": 0},
+                    yaxis_autorange="reversed",
+                    xaxis_title="Execution time (seconds)",
+                )
+                st.plotly_chart(chart, config={"displayModeBar": False})
+            checks(results)
         with report:
             st.download_button(
                 "Download incident JSON",
